@@ -1,0 +1,25 @@
+# Server
+fastapi==0.168.4
+uvicorn==0.58.0
+jinja2==3.1.6
+python-multipart==0.0.37
+
+# MCP tools
+mcp==2.4.1
+
+# Databases
+asyncpg==0.32.0
+pymongo==4.20.3
+redis==8.2.1
+
+# Settings and security
+pydantic-settings==2.16.4
+argon2-cffi==25.1.0
+
+# Agent
+openai==3.76.1
+
+# Tests
+pytest==9.2.0
+pytest-asyncio==1.5.0
+httpx==0.29.0

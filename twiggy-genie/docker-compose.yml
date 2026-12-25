@@ -1,0 +1,21 @@
+# Local development databases. All ports are reachable from this computer only.
+name: twiggy-genie
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: twiggy_local
+      POSTGRES_DB: twiggy
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+  mongo:
+    image: mongo:7.0
+    ports: ["127.0.0.1:27018:27017"]
+    volumes: [mongo_data:/data/db]
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6380:6379"]
+volumes:
+  postgres_data:
+  mongo_data:

@@ -1,0 +1,131 @@
+"""Every safety rule. Plain functions: no database, no model, no settings.
+
+Search, add to cart, preview and place all call these, so a rule holds for
+Genie, Cursor and any other client. When something is unknown, refuse.
+"""
+
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping
+
+
+class Refusal(Exception):
+    """A request the rules do not allow.
+
+    code: for programs, such as "ALLERGEN"
+    hint: what to do next, for the assistant or the user
+    """
+
+    def __init__(self, code: str, hint: str):
+        super().__init__(f"{code}: {hint}")
+        self.code = code
+        self.hint = hint
+
+
+# Allergens ----------------------------------------------------------------
+
+# Every allergen the dataset labels. It has no label for fish, sesame and so
+# on, so its dishes are never proven safe for an allergy outside this set.
+ALLERGENS = frozenset({"dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"})
+
+# Other words for them, in English and Hinglish. A plural "s" is handled in code.
+_WORDS = {
+    "peanut": "groundnut mungfali moongphali",
+    "tree_nut": "cashew cashew_nut kaju almond badam walnut akhrot pistachio pista hazelnut pecan",
+    "dairy": "milk doodh lactose butter ghee cheese paneer curd dahi cream",
+    "gluten": "wheat atta maida suji rava semolina barley rye",
+    "egg": "anda",
+    "soy": "soya soybean soyabean tofu",
+    "shellfish": "prawn shrimp jhinga crab lobster crustacean",
+}
+_MEANING = {word: {allergen} for allergen, words in _WORDS.items() for word in words.split()}
+_MEANING |= {allergen: {allergen} for allergen in ALLERGENS}
+# Words that cover more than one allergen must block all of them.
+_MEANING |= {"nut": {"peanut", "tree_nut"}, "seafood": {"shellfish", "fish"}}
+
+
+def normalise_allergens(names: Iterable[str]) -> set[str]:
+    """One spelling per allergen: ["Groundnuts", "milk"] -> {"peanut", "dairy"}.
+
+    Unknown names are kept, not dropped, so dish_problem() can refuse them.
+    """
+    result = set()
+    for name in names:
+        key = re.sub(r"[\s_-]+", "_", name.strip().lower())
+        if key:
+            result |= _MEANING.get(key) or _MEANING.get(key.removesuffix("s")) or {key}
+    return result
+
+
+# Is this dish safe for this person? ---------------------------------------
+
+_CAN_EAT = {
+    "veg": {"veg"},
+    "jain": {"veg"},  # and the dish must be marked Jain
+    "eggetarian": {"veg", "egg"},
+    "nonveg": {"veg", "egg", "nonveg"},
+}
+
+
+def dish_problem(dish: Mapping, profile: Mapping) -> Refusal | None:
+    """Why this person must not get this dish, or None when it is safe.
+
+    dish:    food_type, is_jain, allergens (None = unknown)
+    profile: diet, allergens
+    """
+    diet = profile["diet"]
+    if dish["food_type"] not in _CAN_EAT.get(diet, set()) or (
+        diet == "jain" and not dish["is_jain"]
+    ):
+        return Refusal("DIET", f"This dish does not fit a {diet} diet. Offer one that does.")
+
+    avoid = normalise_allergens(profile["allergens"])
+    if not avoid:
+        return None
+    contains = normalise_allergens(dish["allergens"] or [])
+    if found := avoid & contains:
+        return Refusal(
+            "ALLERGEN",
+            f"This dish contains {', '.join(sorted(found))}, which the user is allergic to."
+            " Offer a different dish.",
+        )
+    if dish["allergens"] is None or contains - ALLERGENS:
+        return Refusal(
+            "ALLERGEN_UNKNOWN",
+            "This dish has incomplete allergen information, so it may not be safe."
+            " Offer a different dish.",
+        )
+    if unlabelled := avoid - ALLERGENS:
+        return Refusal(
+            "ALLERGEN_UNKNOWN",
+            f"Menus here do not label {', '.join(sorted(unlabelled))}, so no dish can be"
+            " confirmed safe. Tell the user to check with the restaurant.",
+        )
+    return None
+
+
+# Does this total need a second yes? ---------------------------------------
+
+
+def second_yes_reasons(total_inr: int, budget_inr: int | None, limit_inr: int) -> list[str]:
+    """Reasons to ask again before ordering. Exactly on a limit is allowed."""
+    reasons = []
+    if total_inr > limit_inr:
+        reasons.append(f"The total ₹{total_inr} is above ₹{limit_inr}.")
+    if budget_inr is not None and total_inr > budget_inr:
+        reasons.append(f"The total ₹{total_inr} is above the user's budget of ₹{budget_inr}.")
+    return reasons
+
+
+# Dataset text -------------------------------------------------------------
+
+
+def clean_text(text: str, limit: int = 80) -> str:
+    """Make a name safe to show: no markup or control characters, limited length.
+
+    This is not a defence against hidden instructions. Descriptions, which can
+    hold them, are never sent to a model at all.
+    """
+    text = re.sub(r"<[^>]*>", " ", text)
+    text = "".join(" " if unicodedata.category(c)[0] == "C" else c for c in text)
+    return " ".join(text.split())[:limit].rstrip()
