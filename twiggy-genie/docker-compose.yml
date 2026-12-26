@@ -3,6 +3,7 @@ name: twiggy-genie
 services:
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: twiggy
       POSTGRES_PASSWORD: twiggy_local
@@ -11,10 +12,12 @@ services:
     volumes: [postgres_data:/var/lib/postgresql/data]
   mongo:
     image: mongo:7.0
+    restart: unless-stopped
     ports: ["127.0.0.1:27018:27017"]
     volumes: [mongo_data:/data/db]
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     ports: ["127.0.0.1:6380:6379"]
 volumes:
   postgres_data:

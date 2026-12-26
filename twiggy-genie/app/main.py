@@ -1,15 +1,20 @@
 """Starts everything. Run with: uvicorn app.main:app --reload"""
 
+import asyncio
 import json
 import logging
 import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app import db
+from app.api.routes import router
+from app.guards.guards import Refusal
+from app.mcp_server.server import create_mcp_app, mcp
+from app.services.orders import run_simulator
 
 log = logging.getLogger("twiggy")
 
@@ -79,22 +84,6 @@ class RequestLog:
             log.info("request", extra={"fields": fields})
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    set_up_logging()
-    await db.connect()
-    try:
-        # Later stages start mcp.session_manager.run() and the order simulator here.
-        yield
-    finally:
-        await db.disconnect()
-
-
-app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
-app.add_middleware(RequestLog)
-
-
-@app.get("/health")
 async def health():
     """503 only when Postgres is down; the app still works without the others."""
     databases = await db.health()
@@ -107,5 +96,38 @@ async def health():
     return {"ok": True, "databases": databases, **dict(counts)}
 
 
-# Mount the MCP app at "/" here, LAST. It matches every path, so any route
-# added below it would never run.
+async def refused(request: Request, refusal: Refusal) -> JSONResponse:
+    """A rule said no: the same code and hint the MCP tools give."""
+    status = {"RATE_LIMITED": 429}.get(refusal.code, 422)
+    return JSONResponse({"ok": False, "code": refusal.code, "hint": refusal.hint}, status)
+
+
+def create_app() -> FastAPI:
+    mcp_app = create_mcp_app()
+    # Kept here because it can run only once, and tests start several apps.
+    mcp_sessions = mcp.session_manager
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        set_up_logging()
+        await db.connect()
+        simulator = asyncio.create_task(run_simulator())
+        try:
+            async with mcp_sessions.run():
+                yield
+        finally:
+            simulator.cancel()
+            await asyncio.gather(simulator, return_exceptions=True)
+            await db.disconnect()
+
+    app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+    app.add_middleware(RequestLog)
+    app.add_exception_handler(Refusal, refused)
+    app.get("/health")(health)
+    app.include_router(router)
+    # LAST: this matches every path, so a route added below it would never run.
+    app.mount("/", mcp_app)
+    return app
+
+
+app = create_app()

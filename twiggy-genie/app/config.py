@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,7 +21,10 @@ class Settings(BaseSettings):
     redis_url: SecretStr = SecretStr("")  # empty = off
 
     # Web
-    public_host: str = "localhost:8000"
+    # Render sets RENDER_EXTERNAL_HOSTNAME itself, so PUBLIC_HOST can be left out there.
+    public_host: str = Field(
+        "localhost:8000", validation_alias=AliasChoices("PUBLIC_HOST", "RENDER_EXTERNAL_HOSTNAME")
+    )
     cookie_secure: bool = True
 
     # Model provider
@@ -33,6 +36,16 @@ class Settings(BaseSettings):
     second_yes_above_inr: int = 2000  # exactly 2000 passes
     confirmation_minutes: int = 10
     max_quantity: int = 20  # schema.sql enforces the same limit
+    travel_speed_kmh: float = Field(20, gt=0)  # our assumption: the dataset gives no speed
+
+    # Order simulator. 1 = real time; 15 delivers a 30-minute order in 2 minutes.
+    simulator_speed: float = Field(1, gt=0)
+    simulator_seconds: float = Field(3, gt=0)  # time between checks
+
+    # Test users allowed per minute, from one address and from everyone together.
+    # An address can be faked with X-Forwarded-For; the total cannot be avoided.
+    eval_tokens_per_minute: int = 120
+    eval_tokens_per_minute_total: int = 600
 
     # Token lifetimes
     eval_token_days: int = 7

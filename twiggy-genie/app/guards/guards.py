@@ -14,12 +14,14 @@ class Refusal(Exception):
 
     code: for programs, such as "ALLERGEN"
     hint: what to do next, for the assistant or the user
+    data: extra values the caller needs, such as a second confirmation id
     """
 
-    def __init__(self, code: str, hint: str):
+    def __init__(self, code: str, hint: str, **data):
         super().__init__(f"{code}: {hint}")
         self.code = code
         self.hint = hint
+        self.data = data
 
 
 # Allergens ----------------------------------------------------------------
@@ -58,6 +60,15 @@ def normalise_allergens(names: Iterable[str]) -> set[str]:
 
 
 # Is this dish safe for this person? ---------------------------------------
+
+_DIET_WORDS = {"vegetarian": "veg", "egg": "eggetarian", "non_veg": "nonveg", "non_vegetarian": "nonveg"}
+
+
+def normalise_diet(diet: str) -> str:
+    """Accept common spellings: "Vegetarian" -> "veg". Unknown words are returned as they are."""
+    key = re.sub(r"[\s_-]+", "_", diet.strip().lower())
+    return _DIET_WORDS.get(key, key)
+
 
 _CAN_EAT = {
     "veg": {"veg"},
@@ -102,6 +113,13 @@ def dish_problem(dish: Mapping, profile: Mapping) -> Refusal | None:
             " confirmed safe. Tell the user to check with the restaurant.",
         )
     return None
+
+
+def order_problem(dish: Mapping, profile: Mapping) -> Refusal | None:
+    """dish_problem(), plus whether the restaurant is open (dish["is_open"])."""
+    if not dish["is_open"]:
+        return Refusal("RESTAURANT_CLOSED", "This restaurant is closed. Choose an open one.")
+    return dish_problem(dish, profile)
 
 
 # Does this total need a second yes? ---------------------------------------

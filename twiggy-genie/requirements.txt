@@ -22,4 +22,5 @@ openai==3.76.1
 # Tests
 pytest==9.2.0
 pytest-asyncio==1.5.0
+pytest-xdist==3.9.0
 httpx==0.29.0
