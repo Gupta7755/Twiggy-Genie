@@ -28,6 +28,10 @@ _SUFFIX = "_test" + os.environ.get("PYTEST_XDIST_WORKER", "")
 TEST_DB = _parts.path.lstrip("/") + _SUFFIX
 settings.database_url = SecretStr(urlunsplit(_parts._replace(path="/" + TEST_DB)))
 settings.mongo_db += _SUFFIX
+settings.llm_api_key = SecretStr("not-a-real-key")  # tests never call a real model
+settings.llm_base_url = "http://127.0.0.1:1"
+settings.cookie_secure = False  # tests use plain http
+settings.login_per_minute = 10_000
 
 
 @pytest.fixture

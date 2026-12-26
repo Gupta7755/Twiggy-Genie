@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block body_class %}chat-page{% endblock %}
+{% block nav %}<button class="link" id="new-chat">New chat</button><a href="/profile">Profile</a><button class="link" data-logout>Log out</button>{% endblock %}
+{% block content %}
+<main class="table">
+  <section class="talk" aria-label="Chat with Genie">
+    <div id="messages" class="messages" role="log" aria-live="polite" tabindex="0">
+      <div id="welcome" class="welcome" hidden>
+        <h1>What do you feel like eating?</h1>
+        <p class="soft">Your diet and allergies are already applied.</p>
+        <div class="choices">
+          <button class="tap" data-say="Something spicy under 300">Something spicy under ₹300</button>
+          <button class="tap" data-say="A light South Indian breakfast">A light South Indian breakfast</button>
+          <button class="tap" data-say="Dinner that arrives in 30 minutes">Dinner in 30 minutes</button>
+        </div>
+      </div>
+    </div>
+    <form id="say" class="say">
+      <label class="hidden" for="message">Message to Genie</label>
+      <textarea id="message" rows="1" maxlength="1000" placeholder="Tell Genie what you want" enterkeyhint="send"></textarea>
+      <button class="main" id="send">Send</button>
+    </form>
+  </section>
+
+  <aside class="side" id="side" aria-label="Order and cart">
+    <button id="side-toggle" class="side-toggle" aria-expanded="false" aria-controls="side-body"><span id="toggle-name">Cart</span><b id="toggle-total"></b></button>
+    <div id="side-body">
+      <section id="tracker" hidden aria-live="polite"></section>
+      <section>
+        <h2>Your cart</h2>
+        <div id="cart" aria-live="polite"><div class="ghost"></div><div class="ghost short"></div></div>
+      </section>
+    </div>
+  </aside>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('forms.js') }}" defer></script><script src="{{ asset('chat.js') }}" defer></script>{% endblock %}

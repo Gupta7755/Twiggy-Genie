@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     simulator_speed: float = Field(1, gt=0)
     simulator_seconds: float = Field(3, gt=0)  # time between checks
 
+    # Requests allowed per minute
+    login_per_minute: int = 10
+    chat_per_minute: int = 20
+
     # Test users allowed per minute, from one address and from everyone together.
     # An address can be faked with X-Forwarded-For; the total cannot be avoided.
     eval_tokens_per_minute: int = 120
@@ -50,9 +54,12 @@ class Settings(BaseSettings):
     # Token lifetimes
     eval_token_days: int = 7
     agent_token_minutes: int = 15
+    session_days: int = 30
 
     # Agent
     max_agent_steps: int = 8
+    history_turns: int = 6  # earlier turns the model can see
+    llm_timeout_seconds: float = 45
 
     # Timeouts and pool size
     db_pool_size: int = 10

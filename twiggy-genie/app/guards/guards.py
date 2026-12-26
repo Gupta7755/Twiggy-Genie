@@ -59,6 +59,43 @@ def normalise_allergens(names: Iterable[str]) -> set[str]:
     return result
 
 
+
+# Allergies people have that the dataset does not label.
+_UNLABELLED = {"fish", "sesame", "til", "mustard", "sarson", "coconut", "mushroom", "celery"}
+_NOT = re.compile(r"\b(not|no|never|nahi|nahin|isn'?t|aren'?t|longer)\W+(\w+\W+){0,2}$")
+
+
+def allergies_in(text: str) -> set[str]:
+    """Allergies the user states in a chat message, such as "I'm allergic to nuts and milk".
+
+    Only words we recognise count, so "allergic to waiting" adds nothing.
+    """
+    text = text.lower().replace("\u2019", "'")
+    found: set[str] = set()
+
+    def known(phrase: str) -> set[str]:
+        names = normalise_allergens([phrase])
+        return names if names <= ALLERGENS | _UNLABELLED | {"fish"} else set()
+
+    for match in re.finditer(r"\ballergic to\s+", text):
+        if _NOT.search(text[: match.start()]):
+            continue
+        for piece in re.split(r",|&|/|\band\b|\bor\b", re.split(r"[.;!?\n]", text[match.end() :])[0]):
+            words = re.sub(r"^\s*(any|all|the)\b", "", piece).split()
+            names = known(" ".join(words[:2])) or known(words[0]) if words else set()
+            if words and not names:
+                break  # the list of allergens has ended
+            found |= names
+
+    # "a peanut allergy", "mujhe peanut se allergy hai"
+    for match in re.finditer(r"((?:[\w-]+ )?[\w-]+)(?: se)? allergy\b(?! *(nahi|nahin|free))", text):
+        words = match[1].split()
+        names = known(match[1]) or known(words[-1])
+        if names and not _NOT.search(text[: match.start()] + words[0] + " "):
+            found |= names
+    return found
+
+
 # Is this dish safe for this person? ---------------------------------------
 
 _DIET_WORDS = {"vegetarian": "veg", "egg": "eggetarian", "non_veg": "nonveg", "non_vegetarian": "nonveg"}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Your profile · Twiggy Genie{% endblock %}
+{% block body_class %}narrow{% endblock %}
+{% block nav %}{% if profile %}<a href="/">Back to chat</a>{% endif %}<button class="link" data-logout>Log out</button>{% endblock %}
+{% block content %}
+<main class="sheet">
+  <h1>{{ "Your profile" if profile else "What do you eat?" }}</h1>
+  <p class="soft">These rules apply to every order. Genie cannot switch them off.</p>
+  <form id="profile">
+    <fieldset>
+      <legend>Diet</legend>
+      <div class="choices">
+        {% for value, label in [("veg", "Vegetarian"), ("jain", "Jain"), ("eggetarian", "Eggetarian"), ("nonveg", "I eat everything")] %}
+        <label class="pill"><input type="radio" name="diet" value="{{ value }}" required {% if profile and profile.diet == value %}checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Allergies</legend>
+      <div class="choices">
+        {% for value in allergens %}
+        <label class="pill"><input type="checkbox" name="allergens" value="{{ value }}" {% if value in saved %}checked{% endif %}><span>{{ value.replace("_", " ")|capitalize }}</span></label>
+        {% endfor %}
+      </div>
+      <label for="other">Other allergies</label>
+      <input id="other" name="other" value="{{ other }}" maxlength="200" aria-describedby="other-help">
+      <p class="help" id="other-help">Separate them with commas. Our menus label only the allergens above, so adding any other means we cannot confirm that any dish is safe, and orders will be blocked.</p>
+    </fieldset>
+    <label for="city">City</label>
+    <select id="city" name="city" required>
+      <option value="">Choose a city</option>
+      {% for city in cities %}<option {% if profile and profile.city == city %}selected{% endif %}>{{ city }}</option>{% endfor %}
+    </select>
+    <label for="address">Address</label>
+    <input id="address" name="address" autocomplete="street-address" maxlength="200" value="{{ profile.address or '' if profile else '' }}" aria-describedby="address-help">
+    <p class="help" id="address-help">Delivery times are measured from the centre of your city.</p>
+    <label for="budget">Budget per order, in ₹ (optional)</label>
+    <input id="budget" name="budget" type="number" inputmode="numeric" min="1" max="1000000" value="{{ profile.budget_inr or '' if profile else '' }}" aria-describedby="budget-help">
+    <p class="help" id="budget-help">Above this, or above ₹2,000, Genie asks you twice.</p>
+    <p class="problem" role="alert" hidden></p>
+    <button class="main">{{ "Save changes" if profile else "Save and start" }}</button>
+    <p class="saved" role="status"></p>
+  </form>
+
+  {% if profile %}
+  <section class="token">
+    <h2>Use Twiggy in another assistant</h2>
+    <p class="soft">Create a token to connect Cursor or MCP Inspector. Anyone who has it can order as you.</p>
+    <p>Address: <code>{{ mcp_url }}</code></p>
+    <div id="token" hidden>
+      <p>Copy this now. It will not be shown again.</p>
+      <code class="secret"></code>
+    </div>
+    <p class="row"><button id="new-token">Create token</button><button id="delete-token" class="link">Revoke token</button></p>
+    <p class="saved" id="token-status" role="status"></p>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('forms.js') }}" defer></script>{% endblock %}

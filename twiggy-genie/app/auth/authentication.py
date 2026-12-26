@@ -1,10 +1,11 @@
-"""Who is asking? Tokens now; passwords and web login come at a later step.
+"""Who is asking? Tokens, passwords and the web session.
 
 A token is 32 random bytes. The user sees it once and we store only its
 SHA-256, so a stolen database cannot be used to log in. (A fast hash is fine
 here because nobody can guess 32 random bytes. Passwords need Argon2id.)
 """
 
+import asyncio
 import hashlib
 import secrets
 import time
@@ -12,10 +13,14 @@ from collections import Counter
 from datetime import datetime, timedelta
 from uuid import UUID
 
+from argon2 import PasswordHasher
+from argon2.exceptions import Argon2Error, InvalidHashError
+from fastapi import Request, Response
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
 
 from app import db
+from app.config import settings
 from app.guards.guards import Refusal
 
 # Tokens the MCP server accepts. A web session cookie is not one of them.
@@ -70,6 +75,65 @@ def current_mcp_user() -> UUID:
     if access is None:
         raise RuntimeError("A tool ran without a verified token")
     return UUID(access.client_id)
+
+
+async def revoke_token(token: str) -> None:
+    await db.pool().execute("UPDATE tokens SET revoked_at = now() WHERE hash = $1", _hash(token))
+
+
+# Passwords ----------------------------------------------------------------
+
+_argon2id = PasswordHasher()
+# Checked when the email is unknown, so both cases take equally long.
+_NOBODY = _argon2id.hash(secrets.token_urlsafe(16))
+
+
+async def hash_password(password: str) -> str:
+    return await asyncio.to_thread(_argon2id.hash, password)  # slow on purpose, so off the main loop
+
+
+async def password_matches(saved_hash: str | None, password: str) -> bool:
+    try:
+        await asyncio.to_thread(_argon2id.verify, saved_hash or _NOBODY, password)
+    except (Argon2Error, InvalidHashError):
+        return False
+    return saved_hash is not None
+
+
+# Web session --------------------------------------------------------------
+
+COOKIE = "twiggy_session"
+
+
+async def start_session(response: Response, user_id: UUID) -> None:
+    lifetime = timedelta(days=settings.session_days)
+    response.set_cookie(
+        COOKIE,
+        await create_token(db.pool(), user_id, "session", lifetime),
+        max_age=int(lifetime.total_seconds()),
+        httponly=True,  # scripts cannot read it
+        secure=settings.cookie_secure,  # sent over HTTPS only
+        samesite="lax",  # not sent with another site's POST requests
+    )
+
+
+async def end_session(request: Request, response: Response) -> None:
+    if token := request.cookies.get(COOKIE):
+        await revoke_token(token)
+    response.delete_cookie(COOKIE)
+
+
+async def signed_in_user(request: Request) -> UUID | None:
+    found = await find_token(request.cookies.get(COOKIE, ""), ["session"])
+    return found[0] if found else None
+
+
+async def current_user(request: Request) -> UUID:
+    """For web routes: user_id = Depends(current_user)"""
+    user_id = await signed_in_user(request)
+    if user_id is None:
+        raise Refusal("NOT_LOGGED_IN", "Log in first.")
+    return user_id
 
 
 # Rate limits --------------------------------------------------------------

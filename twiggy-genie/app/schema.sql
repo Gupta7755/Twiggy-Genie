@@ -1,6 +1,5 @@
 -- All Postgres tables. Safe to run more than once.
 -- IF NOT EXISTS does not alter existing tables: later column changes need a migration.
--- The three chat tables (conversations, messages, agent_state) come at step 25.
 
 -- People -------------------------------------------------------------------
 
@@ -144,3 +143,32 @@ CREATE TABLE IF NOT EXISTS order_events (
     at       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS order_events_order_idx ON order_events (order_id, id);
+
+-- Chat ---------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS conversations_user_idx ON conversations (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    conversation_id uuid NOT NULL REFERENCES conversations ON DELETE CASCADE,
+    turn            integer NOT NULL,
+    data            jsonb NOT NULL,  -- one message in the format the model reads
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages (conversation_id, id);
+
+-- What the user has actually been shown. The yes gate reads this, not the model.
+CREATE TABLE IF NOT EXISTS agent_state (
+    conversation_id         uuid PRIMARY KEY REFERENCES conversations ON DELETE CASCADE,
+    turn                    integer NOT NULL DEFAULT 0,
+    busy_until              timestamptz NOT NULL DEFAULT now(),  -- one turn at a time
+    pending_confirmation_id text,
+    pending_second_id       text,  -- set while waiting for a second yes
+    shown_at_turn           integer,
+    clarify_count           integer NOT NULL DEFAULT 0
+);

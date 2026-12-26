@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ "Create account" if new else "Log in" }} · Twiggy Genie{% endblock %}
+{% block body_class %}narrow{% endblock %}
+{% block content %}
+<main class="sheet">
+  <h1>{{ "Create your account" if new else "Welcome back" }}</h1>
+  <p class="soft">Tell Genie what you feel like eating. It finds a dish that suits your diet, and orders only after you say yes.</p>
+  <form id="login" data-url="/api/auth/{{ 'signup' if new else 'login' }}">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required maxlength="200"
+      autocomplete="{{ 'new-password' if new else 'current-password' }}" {% if new %}minlength="8" aria-describedby="password-help"{% endif %}>
+    {% if new %}<p class="help" id="password-help">At least 8 characters.</p>{% endif %}
+    <p class="problem" role="alert" hidden></p>
+    <button class="main">{{ "Create account" if new else "Log in" }}</button>
+  </form>
+  <p class="soft">{% if new %}Already have an account? <a href="/login">Log in</a>{% else %}New here? <a href="/signup">Create an account</a>{% endif %}</p>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('forms.js') }}" defer></script>{% endblock %}

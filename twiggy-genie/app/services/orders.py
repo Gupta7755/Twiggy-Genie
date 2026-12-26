@@ -420,7 +420,7 @@ async def track(user_id: UUID, order_id: str) -> dict:
             order["id"],
         )
         history = await conn.fetch(
-            "SELECT status, at FROM order_events WHERE order_id = $1 ORDER BY id", order["id"]
+            "SELECT id, status, at FROM order_events WHERE order_id = $1 ORDER BY id", order["id"]
         )
     minutes_left = 0
     if MOVES[status]:
@@ -437,6 +437,17 @@ async def track(user_id: UUID, order_id: str) -> dict:
         "can_cancel": "CANCELLED" in MOVES[status],
         "history": [dict(event) for event in history],
     }
+
+
+async def recent(user_id: UUID, limit: int = 5) -> list[dict]:
+    """This user's newest orders."""
+    rows = await db.pool().fetch(
+        "SELECT o.id::text AS order_id, o.status, o.total_inr, o.placed_at, r.name AS restaurant_name"
+        " FROM orders o JOIN restaurants r ON r.id = o.restaurant_id"
+        " WHERE o.user_id = $1 ORDER BY o.placed_at DESC LIMIT $2",
+        user_id, limit,
+    )  # fmt: skip
+    return [dict(row) for row in rows]
 
 
 async def cancel(user_id: UUID, order_id: str) -> dict:

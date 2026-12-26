@@ -9,9 +9,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import db
-from app.api.routes import router
+from app.api.routes import WEB, pages, router, stop_chat_turns
 from app.guards.guards import Refusal
 from app.mcp_server.server import create_mcp_app, mcp
 from app.services.orders import run_simulator
@@ -98,8 +99,13 @@ async def health():
 
 async def refused(request: Request, refusal: Refusal) -> JSONResponse:
     """A rule said no: the same code and hint the MCP tools give."""
-    status = {"RATE_LIMITED": 429}.get(refusal.code, 422)
-    return JSONResponse({"ok": False, "code": refusal.code, "hint": refusal.hint}, status)
+    status = {
+        "NOT_LOGGED_IN": 401, "BAD_LOGIN": 401, "EMAIL_TAKEN": 409, "CHAT_BUSY": 409,
+        "RATE_LIMITED": 429, "CHAT_OFF": 503,
+        "ORDER_NOT_FOUND": 404, "DISH_NOT_FOUND": 404, "RESTAURANT_NOT_FOUND": 404,
+    }.get(refusal.code, 422)  # fmt: skip
+    body = {"ok": False, "code": refusal.code, "hint": refusal.hint, "data": refusal.data or None}
+    return JSONResponse(body, status)
 
 
 def create_app() -> FastAPI:
@@ -116,6 +122,7 @@ def create_app() -> FastAPI:
             async with mcp_sessions.run():
                 yield
         finally:
+            await stop_chat_turns()
             simulator.cancel()
             await asyncio.gather(simulator, return_exceptions=True)
             await db.disconnect()
@@ -125,6 +132,8 @@ def create_app() -> FastAPI:
     app.add_exception_handler(Refusal, refused)
     app.get("/health")(health)
     app.include_router(router)
+    app.include_router(pages)
+    app.mount("/static", StaticFiles(directory=WEB / "static"))
     # LAST: this matches every path, so a route added below it would never run.
     app.mount("/", mcp_app)
     return app
