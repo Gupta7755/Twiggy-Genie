@@ -201,7 +201,7 @@ async def place(body: Confirmation, user_id: User) -> dict:
 
 @router.get("/orders")
 async def recent_orders(user_id: User) -> dict:
-    return {"orders": await orders.recent(user_id)}
+    return {"orders": await orders.recent(user_id), "usual": await orders.usual(user_id)}
 
 
 @router.get("/orders/{order_id}")
@@ -266,6 +266,7 @@ async def order_events(
 class ChatMessage(BaseModel):
     message: str = Field("", max_length=1000)
     confirm: str | None = Field(None, max_length=100)  # sent by the Confirm button
+    pick: str | None = Field(None, max_length=20)  # a dish id, sent by tapping a dish
 
 
 _turns: set[asyncio.Task] = set()  # keeps running turns alive
@@ -288,8 +289,6 @@ async def chat(body: ChatMessage, request: Request, user_id: User) -> StreamingR
     text = "Confirm order" if body.confirm else body.message.strip()
     if not text:
         raise Refusal("EMPTY_MESSAGE", "Write a message first.")
-    if not (settings.llm_api_key.get_secret_value() and settings.llm_model):
-        raise Refusal("CHAT_OFF", "The chat has no AI model yet. Set LLM_API_KEY and LLM_MODEL.")
     await rate_limit("chat", str(user_id), settings.chat_per_minute)
     await menu.get_profile(db.pool(), user_id)  # refuses if there is no profile
     state = await agent.start_turn(user_id, text)
@@ -301,7 +300,7 @@ async def chat(body: ChatMessage, request: Request, user_id: User) -> StreamingR
         events.put_nowait((name, data))
 
     port = request.scope["server"][1]  # our own port, not anything the visitor sent
-    task = asyncio.create_task(agent.run_turn(user_id, state, text, body.confirm, port, emit))
+    task = asyncio.create_task(agent.run_turn(user_id, state, text, body.confirm, port, emit, body.pick))
     _turns.add(task)
     task.add_done_callback(_turns.discard)
 

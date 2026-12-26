@@ -450,6 +450,48 @@ async def recent(user_id: UUID, limit: int = 5) -> list[dict]:
     return [dict(row) for row in rows]
 
 
+async def usual(user_id: UUID) -> dict | None:
+    """The usual order: what this user keeps ordering from their favourite restaurant.
+
+    It needs two past orders from one restaurant in the user's city, and holds
+    the dishes that were in at least half of them. Each dish is checked against
+    today's menu and profile; one that no longer passes is listed as blocked.
+    """
+    profile = await get_profile(db.pool(), user_id)
+    rows = await db.pool().fetch(
+        """
+        WITH mine AS (
+            SELECT o.id, o.restaurant_id, o.placed_at FROM orders o
+            JOIN restaurants r ON r.id = o.restaurant_id
+            WHERE o.user_id = $1 AND o.status <> 'CANCELLED' AND r.city = $2
+        ), favourite AS (
+            SELECT restaurant_id, count(*) AS visits FROM mine GROUP BY restaurant_id
+            HAVING count(*) >= 2 ORDER BY visits DESC, max(placed_at) DESC LIMIT 1
+        )
+        SELECT d.*, r.name AS restaurant_name, r.is_open,
+               mode() WITHIN GROUP (ORDER BY i.quantity) AS quantity
+        FROM favourite f
+        JOIN mine USING (restaurant_id)
+        JOIN order_items i ON i.order_id = mine.id
+        JOIN dishes d ON d.id = i.dish_id
+        JOIN restaurants r ON r.id = d.restaurant_id
+        GROUP BY d.id, r.id, f.visits
+        HAVING count(*) * 2 >= f.visits
+        ORDER BY count(*) DESC, d.id
+        """,
+        user_id, profile["city"],
+    )  # fmt: skip
+    if not rows:
+        return None
+    items, blocked = [], []
+    for row in rows:
+        if problem := order_problem(row, profile):
+            blocked.append({"name": row["name"], "reason": problem.hint})
+        else:
+            items.append({"dish_id": row["id"], "name": row["name"], "quantity": row["quantity"]})
+    return {"restaurant_name": rows[0]["restaurant_name"], "items": items, "blocked": blocked}
+
+
 async def cancel(user_id: UUID, order_id: str) -> dict:
     """Cancel, but only before the kitchen starts."""
     now = datetime.now(timezone.utc)

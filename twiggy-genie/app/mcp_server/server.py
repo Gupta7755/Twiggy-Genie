@@ -53,6 +53,11 @@ class FoundRestaurant(BaseModel):
     dishes: list[FoundDish] = Field(description="The best few matches; get_menu shows every dish")
 
 
+class NearDish(FoundDish):
+    restaurant_name: str
+    cuisine: str
+
+
 class SearchResults(BaseModel):
     city: str
     total_restaurants: int
@@ -63,6 +68,13 @@ class SearchResults(BaseModel):
     )
     if_one_filter_removed: dict[str, int] = Field(
         description="When nothing matched: how many safe dishes dropping one filter would show"
+    )
+    nearest: list[NearDish] = Field(
+        description="When nothing matched: up to 3 safe dishes that meet every filter except query"
+        " and cuisine. Offer these instead of searching again."
+    )
+    other_cities: list[str] = Field(
+        description="When the user's city has no such dish: cities that do. The user can change city in their profile."
     )
 
 

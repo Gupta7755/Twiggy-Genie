@@ -101,7 +101,7 @@ async def refused(request: Request, refusal: Refusal) -> JSONResponse:
     """A rule said no: the same code and hint the MCP tools give."""
     status = {
         "NOT_LOGGED_IN": 401, "BAD_LOGIN": 401, "EMAIL_TAKEN": 409, "CHAT_BUSY": 409,
-        "RATE_LIMITED": 429, "CHAT_OFF": 503,
+        "RATE_LIMITED": 429,
         "ORDER_NOT_FOUND": 404, "DISH_NOT_FOUND": 404, "RESTAURANT_NOT_FOUND": 404,
     }.get(refusal.code, 422)  # fmt: skip
     body = {"ok": False, "code": refusal.code, "hint": refusal.hint, "data": refusal.data or None}

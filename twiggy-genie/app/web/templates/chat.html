@@ -8,7 +8,7 @@
       <div id="welcome" class="welcome" hidden>
         <h1>What do you feel like eating?</h1>
         <p class="soft">Your diet and allergies are already applied.</p>
-        <div class="choices">
+        <div class="choices" id="ideas">
           <button class="tap" data-say="Something spicy under 300">Something spicy under ₹300</button>
           <button class="tap" data-say="A light South Indian breakfast">A light South Indian breakfast</button>
           <button class="tap" data-say="Dinner that arrives in 30 minutes">Dinner in 30 minutes</button>
@@ -18,8 +18,12 @@
     <form id="say" class="say">
       <label class="hidden" for="message">Message to Genie</label>
       <textarea id="message" rows="1" maxlength="1000" placeholder="Tell Genie what you want" enterkeyhint="send"></textarea>
+      <button type="button" id="mic" aria-pressed="false" aria-label="Speak your message" title="Speak your message" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
       <button class="main" id="send">Send</button>
     </form>
+    <p id="voice-note" class="voice-note" role="status"></p>
   </section>
 
   <aside class="side" id="side" aria-label="Order and cart">

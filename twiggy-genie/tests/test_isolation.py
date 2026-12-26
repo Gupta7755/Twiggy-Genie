@@ -60,6 +60,7 @@ async def test_each_thing_a_stranger_could_try(join):
     assert (await a.get("/api/chat")).json()["messages"][0]["text"] == "private words"
 
     # see
+    assert (await b.get("/api/orders")).json()["usual"] is None
     assert (await b.get("/api/cart")).json()["items"] == []
     assert (await b.get("/api/orders")).json()["orders"] == []
     assert (await b.get("/api/chat")).json()["messages"] == []
@@ -217,6 +218,7 @@ async def test_live_status_and_reconnecting(join, monkeypatch):
         ("allergic to soy can I get paneer", {"soy"}),
         ("I have a peanut allergy", {"peanut"}),
         ("mujhe moongphali se allergy hai", {"peanut"}),
+        ("mujhe moongfali se allergy hai, kuch snacks", {"peanut"}),
         ("I am allergic to sesame", {"sesame"}),
         ("I'm not allergic to peanuts today", set()),
         ("peanut se allergy nahi hai", set()),

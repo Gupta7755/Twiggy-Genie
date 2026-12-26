@@ -74,8 +74,14 @@ code { overflow-wrap: anywhere; }
 .tool pre { margin: 0 0 .5rem; padding: .75rem; max-height: 18rem; overflow: auto; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; font-size: .8rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .preview { flex-direction: column; align-items: flex-start; }
+.dish { display: grid; text-align: left; }
+.dish small { color: var(--soft); }
 .timer { color: var(--soft); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .say { display: flex; gap: .6rem; align-items: flex-end; padding: .75rem max(1.25rem, calc((100% - 44rem) / 2)) 1.25rem; }
+#mic { flex: none; width: 44px; padding: 0; display: grid; place-items: center; }
+#mic[aria-pressed=true] { background: var(--chilli); border-color: var(--chilli); color: var(--sheet); }
+.voice-note { margin: 0; padding: 0 max(1.25rem, calc((100% - 44rem) / 2)) 1rem; margin-top: -.6rem; color: var(--soft); font-size: .875rem; }
+.voice-note:empty { display: none; }
 .say button.main { width: auto; margin: 0; flex: none; }
 .say textarea { flex: 1; min-width: 0; resize: none; max-height: 9rem; background: var(--sheet); }
 

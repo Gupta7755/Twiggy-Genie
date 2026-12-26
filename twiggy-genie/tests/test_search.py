@@ -107,6 +107,23 @@ async def test_no_match_says_which_filter_to_drop(user_in):
     assert list(result["if_one_filter_removed"]) == ["max_price_inr"]
 
 
+async def test_no_match_offers_the_nearest_safe_dishes(user_in):
+    """Mumbai sells no desserts this user can eat (eval intent 20)."""
+    user = await user_in(city="Mumbai", diet="veg", allergens=["tree_nut"])
+    result = await menus.search(user, cuisine="Desserts", max_price_inr=150)
+    assert result["restaurants"] == [] and len(result["nearest"]) == 2  # only two shops have one
+    assert len({d["restaurant_name"] for d in result["nearest"]}) == 2
+    for near in result["nearest"]:
+        raw = next(d for d in DISHES if d["id"] == near["dish_id"])
+        assert raw["price"] <= 150 and raw["veg_type"] == "veg" and "tree_nut" not in raw["allergens"]
+        assert RESTAURANTS[raw["restaurant_id"]]["city"] == "Mumbai" and RESTAURANTS[raw["restaurant_id"]]["is_open"]
+
+    # The most similar food comes first, and a normal result has no such list
+    result = await menus.search(user, query="paneer pizza", max_price_inr=400)
+    assert "paneer" in result["nearest"][0]["name"].lower()
+    assert (await menus.search(user, query="paneer"))["nearest"] == []
+
+
 async def test_restaurant_can_be_found_by_name(user_in):
     user = await user_in()
     result = await menus.search(user, query="dosa junction 7")

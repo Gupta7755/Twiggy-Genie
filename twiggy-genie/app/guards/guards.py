@@ -32,7 +32,7 @@ ALLERGENS = frozenset({"dairy", "egg", "gluten", "peanut", "shellfish", "soy", "
 
 # Other words for them, in English and Hinglish. A plural "s" is handled in code.
 _WORDS = {
-    "peanut": "groundnut mungfali moongphali",
+    "peanut": "groundnut mungfali moongfali mungphali moongphali singdana",
     "tree_nut": "cashew cashew_nut kaju almond badam walnut akhrot pistachio pista hazelnut pecan",
     "dairy": "milk doodh lactose butter ghee cheese paneer curd dahi cream",
     "gluten": "wheat atta maida suji rava semolina barley rye",

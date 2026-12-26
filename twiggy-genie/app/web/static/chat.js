@@ -1,4 +1,4 @@
-// The chat page: streamed replies, tool trace, preview card, cart and live order.
+// The chat page: streamed replies, tool trace, preview card, cart, live order and voice.
 // Everything from the server is added as text, never as HTML.
 "use strict";
 
@@ -50,9 +50,11 @@ async function* readEvents(response) {
 
 // One message ----------------------------------------------------------------
 
-async function send(text, confirm) {
+async function send(text, { confirm, pick } = {}) {
   if (busy || (!text && !confirm)) return;
   busy = true;
+  const aloud = voice.take();
+  let spoken = "";
   $("send").disabled = true;
   retireButtons();
   bubble("me", confirm ? "Confirm order" : text);
@@ -72,9 +74,10 @@ async function send(text, confirm) {
     text({ text: words }) {
       reply ??= show(make("div", "bubble genie"));
       reply.textContent += words;
+      spoken += words;
       messages.scrollTop = messages.scrollHeight;
     },
-    text_end() { reply = null; },
+    text_end() { reply = null; spoken += "\n"; },
     tool_start({ id, tool, input }) {
       reply = null;
       trace ??= show(make("div", "trace"));
@@ -90,6 +93,7 @@ async function send(text, confirm) {
     cart: loadCart,
     preview(preview) { show(previewCard(preview)); },
     second_yes({ confirm: id }) { show(confirmButtons("Yes, order anyway", id)); },
+    dishes({ dishes }) { show(dishButtons(dishes)); },
     question({ choices }) { show(choiceButtons(choices)); },
     order({ order_id }) { follow(order_id); },
     error({ text: words }) { show(make("div", "bubble genie problem", words)); },
@@ -100,7 +104,7 @@ async function send(text, confirm) {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(confirm ? { confirm } : { message: text }),
+      body: JSON.stringify(confirm ? { confirm } : { message: text, pick }),
     });
     if (response.status === 401) location.href = "/login";
     if (!response.ok) {
@@ -121,6 +125,7 @@ async function send(text, confirm) {
     loadCart();
     loadOrders();
   }
+  if (aloud) voice.speak(spoken); // the preview card is on screen by now
   busy = false;
   $("send").disabled = false;
   if (matchMedia("(hover: hover)").matches) box.focus();
@@ -159,7 +164,7 @@ function button(label, className, action) {
 function confirmButtons(label, id) {
   const actions = make("div", "actions");
   actions.append(
-    button(label, "main", () => send("", id)),
+    button(label, "main", () => send("", { confirm: id })),
     button("Change something", "", () => { box.value = ""; box.focus(); }),
   );
   return actions;
@@ -168,6 +173,17 @@ function confirmButtons(label, id) {
 function choiceButtons(choices) {
   const actions = make("div", "actions");
   for (const choice of choices) actions.append(button(choice, "tap", () => send(choice)));
+  return actions;
+}
+
+function dishButtons(dishes) {
+  const actions = make("div", "actions");
+  for (const dish of dishes) {
+    const choice = button(`${dish.name}, ${rupees(dish.price_inr)}`, "tap dish",
+      () => send(`${dish.name} from ${dish.restaurant_name}`, { pick: dish.dish_id }));
+    choice.append(make("small", "", dish.restaurant_name));
+    actions.append(choice);
+  }
   return actions;
 }
 
@@ -301,10 +317,74 @@ function showOrder(order) {
 }
 
 async function loadOrders() {
-  const { orders } = await api("GET", "/api/orders");
+  const { orders, usual } = await api("GET", "/api/orders");
+  if (usual?.items.length && !$("usual")) {
+    const names = usual.items.map((item) => item.name).join(", ");
+    const again = button(`My usual: ${names}`, "tap", () => send("My usual, please"));
+    again.id = "usual";
+    $("ideas").prepend(again);
+  }
   const active = orders.find((order) => !["DELIVERED", "CANCELLED"].includes(order.status));
   if (active) follow(active.order_id);
 }
+
+// Voice -----------------------------------------------------------------------------
+// The browser turns speech into text in the message box. The user still presses Send,
+// so a misheard word is never sent. A spoken message gets its reply read aloud.
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voice = {
+  listening: null,
+  dictated: false,
+  note(words) { $("voice-note").textContent = words; },
+  take() { // called when a message is sent
+    const dictated = this.dictated;
+    this.dictated = false;
+    this.listening?.abort();
+    this.note("");
+    window.speechSynthesis?.cancel();
+    return dictated;
+  },
+  speak(words) {
+    if (!window.speechSynthesis || !words.trim()) return;
+    const speech = new SpeechSynthesisUtterance(words.replaceAll("₹", "rupees ").replaceAll("•", "").replaceAll("×", ""));
+    speech.lang = "en-IN"; // Indian English voices also read Hinglish
+    speechSynthesis.speak(speech);
+  },
+  start() {
+    window.speechSynthesis?.cancel();
+    const recognition = new Recognition();
+    recognition.lang = "en-IN"; // writes Hinglish in Latin letters
+    recognition.interimResults = true;
+    recognition.onresult = ({ results }) => {
+      box.value = [...results].map((result) => result[0].transcript).join("").slice(0, 1000);
+      box.dispatchEvent(new Event("input"));
+      this.dictated = true;
+    };
+    recognition.onerror = ({ error }) => {
+      if (error === "aborted") return;
+      this.note({
+        "not-allowed": "The microphone is blocked. Allow it in the browser's site settings, or type.",
+        "no-speech": "I did not hear anything. Tap the microphone and try again.",
+      }[error] || "Voice is not working right now. Please type your message.");
+    };
+    recognition.onend = () => {
+      this.listening = null;
+      $("mic").setAttribute("aria-pressed", "false");
+      if (this.dictated) this.note("Check the text, then press Send.");
+      box.focus();
+    };
+    this.note("Listening. Speak in English or Hinglish.");
+    $("mic").setAttribute("aria-pressed", "true");
+    this.listening = recognition;
+    recognition.start();
+  },
+};
+if (Recognition) {
+  $("mic").hidden = false;
+  $("mic").addEventListener("click", () => (voice.listening ? voice.listening.stop() : voice.start()));
+}
+addEventListener("pagehide", () => window.speechSynthesis?.cancel());
 
 // Start ----------------------------------------------------------------------------
 

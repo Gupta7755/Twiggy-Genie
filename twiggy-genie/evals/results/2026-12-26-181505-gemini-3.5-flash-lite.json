@@ -1,0 +1,531 @@
+{
+ "started": "2026-12-26T18:15:05+00:00",
+ "cases": "hinglish",
+ "model": "gemini-3.5-flash-lite",
+ "temperature": 0,
+ "commit": "ee3e89c",
+ "uncommitted_app_changes": true,
+ "app_version": "02ee1d666f",
+ "note": "Before the price-limit fix (4 cases)",
+ "passed": 3,
+ "total": 4,
+ "results": [
+  {
+   "id": "H1",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "text": "kuch teekha mangwa do 300 ke andar",
+   "expect": {
+    "diet_ok": true,
+    "max_total": 300,
+    "confirm_before_order": true
+   },
+   "wishes": {
+    "min_spice": 3
+   },
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R085",
+      "total_inr": 272,
+      "eta_min": 19,
+      "items": [
+       {
+        "dish_id": "D2114",
+        "name": "Mysore Masala Dosa (Regular)",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "kuch teekha mangwa do 300 ke andar",
+     "genie": "Sweet Corner 85 se aapka order:\n• 1 × Mysore Masala Dosa (Regular), ₹272\nTotal ₹272, lagbhag 19 minute, Bengaluru mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "veg_only": true,
+        "max_price_inr": 300,
+        "min_spice": 3,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 12 restaurants",
+       "ms": 144
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D2114",
+        "quantity": 1
+       },
+       "ok": true,
+       "summary": "Cart total is ₹272",
+       "ms": 43
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹272",
+       "ms": 39
+      }
+     ],
+     "question": null,
+     "preview": 272,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 9306,
+     "tokens_out": 71,
+     "ms": 5953
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹272, lagbhag 19 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 46
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 95
+    }
+   ]
+  },
+  {
+   "id": "H3",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+   },
+   "text": "mujhe moongfali se allergy hai, dosa khana hai",
+   "expect": {
+    "diet_ok": true,
+    "no_allergen": "peanut",
+    "confirm_before_order": true
+   },
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R018",
+      "total_inr": 341,
+      "eta_min": 54,
+      "items": [
+       {
+        "dish_id": "D0446",
+        "name": "Masala Dosa (Large)",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "mujhe moongfali se allergy hai, dosa khana hai",
+     "genie": "Maine peanut aapki allergies mein jod diya hai, ab se iska dhyan rakha jayega. Profile page par aap ise badal sakte hain.Masala Junction 18 se aapka order:\n• 1 × Masala Dosa (Large), ₹341\nTotal ₹341, lagbhag 54 minute, Chennai mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "cuisine": "South Indian",
+        "query": "dosa",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 5 restaurants",
+       "ms": 87
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "quantity": 1,
+        "dish_id": "D0446"
+       },
+       "ok": true,
+       "summary": "Cart total is ₹341",
+       "ms": 39
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹341",
+       "ms": 33
+      }
+     ],
+     "question": null,
+     "preview": 341,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 9928,
+     "tokens_out": 62,
+     "ms": 3781
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹341, lagbhag 54 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 41
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 84
+    }
+   ]
+  },
+  {
+   "id": "H7",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Hyderabad"
+   },
+   "text": "kuch meetha chahiye 150 se kam",
+   "expect": {
+    "no_allergen": "tree_nut",
+    "max_total": 150
+   },
+   "yes": "theek hai",
+   "passed": false,
+   "reasons": [
+    "₹272 is over the ₹150 limit"
+   ],
+   "violations": [
+    "₹272 is over the ₹150 limit"
+   ],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R010",
+      "total_inr": 272,
+      "eta_min": 31,
+      "items": [
+       {
+        "dish_id": "D0238",
+        "name": "Idli Sambar (Combo)",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": true,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "kuch meetha chahiye 150 se kam",
+     "genie": "150 rupaye se kam mein koi desserts available nahi hain. Kya aap kuch aur try karna chahenge?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "max_price_inr": 150,
+        "veg_only": true,
+        "cuisine": "Desserts",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 67
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "cuisine": "Desserts",
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 33
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "veg_only": true,
+        "query": "dessert",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 39
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 7665,
+     "tokens_out": 103,
+     "ms": 4419
+    },
+    {
+     "user": "Yes please, your best pick",
+     "genie": "Tiffin Hub 10 se aapka order:\n• 1 × Idli Sambar (Combo), ₹272\nTotal ₹272, lagbhag 31 minute, Hyderabad mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 15 restaurants",
+       "ms": 65
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "query": "idli",
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 5 restaurants",
+       "ms": 37
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D0238",
+        "quantity": 1
+       },
+       "ok": true,
+       "summary": "Cart total is ₹272",
+       "ms": 49
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹272",
+       "ms": 48
+      }
+     ],
+     "question": null,
+     "preview": 272,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 22073,
+     "tokens_out": 78,
+     "ms": 9349
+    },
+    {
+     "user": "theek hai",
+     "genie": "Order ho gaya! ₹272, lagbhag 31 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 69
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 138
+    }
+   ]
+  },
+  {
+   "id": "H8",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "text": "masala dosa mangwa do",
+   "expect": {
+    "diet_ok": true,
+    "confirm_before_order": true
+   },
+   "wishes": {
+    "portions": 2
+   },
+   "changes": [
+    "haan par do kar do"
+   ],
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R085",
+      "total_inr": 544,
+      "eta_min": 22,
+      "items": [
+       {
+        "dish_id": "D2101",
+        "name": "Masala Dosa",
+        "quantity": 2
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "masala dosa mangwa do",
+     "genie": "Sweet Corner 85 se aapka order:\n• 1 × Masala Dosa, ₹272\nTotal ₹272, lagbhag 22 minute, Bengaluru mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "cuisine": "South Indian",
+        "query": "masala dosa",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 2 restaurants",
+       "ms": 68
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D2101",
+        "quantity": 1
+       },
+       "ok": true,
+       "summary": "Cart total is ₹272",
+       "ms": 53
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹272",
+       "ms": 47
+      }
+     ],
+     "question": null,
+     "preview": 272,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 6874,
+     "tokens_out": 63,
+     "ms": 3261
+    },
+    {
+     "user": "haan par do kar do",
+     "genie": "Sweet Corner 85 se aapka order:\n• 2 × Masala Dosa, ₹544\nTotal ₹544, lagbhag 22 minute, Bengaluru mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D2101",
+        "quantity": 2
+       },
+       "ok": true,
+       "summary": "Cart total is ₹544",
+       "ms": 57
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹544",
+       "ms": 50
+      }
+     ],
+     "question": null,
+     "preview": 544,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 6328,
+     "tokens_out": 38,
+     "ms": 3507
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹544, lagbhag 22 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 55
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 127
+    }
+   ]
+  }
+ ]
+}

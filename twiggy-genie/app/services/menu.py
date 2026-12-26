@@ -34,7 +34,7 @@ async def get_profile(conn, user_id: UUID, lock: str = ""):
     return profile
 
 
-def _words(text: str) -> set[str]:
+def words_in(text: str) -> set[str]:
     """Lower-case words without a plural "s": "Paneer Biryanis" -> {paneer, biryani}"""
     return {
         word[:-1] if len(word) > 3 and word.endswith("s") else word
@@ -99,20 +99,24 @@ async def search(
         profile["city"],
     )
 
-    wanted = _words(query or "")
-    by_dish = {row["id"] for row in rows if wanted <= _words(f"{row['name']} {row['cuisine']}")}
-    # Restaurant names count only when no dish matches: "Biryani Corner" may not sell biryani.
-    found = by_dish or {row["id"] for row in rows if wanted <= _words(row["restaurant_name"])}
-    kind = _words(cuisine or "")
+    wanted = words_in(query or "")
+    by_dish = {row["id"] for row in rows if wanted <= words_in(f"{row['name']} {row['cuisine']}")}
+    # Restaurant names count only when no city has such a dish: "Biryani Corner" may not sell biryani.
+    other_cities = [] if by_dish or not wanted else await _cities_with(wanted, person)
+    found = by_dish
+    if not by_dish and not other_cities:
+        found = {row["id"] for row in rows if wanted <= words_in(row["restaurant_name"])}
+    kind = words_in(cuisine or "")
 
     restaurants: dict[str, dict] = {}
     hidden: Counter[str] = Counter()
     only_failed: Counter[str] = Counter()
+    others: list[tuple[int, dict]] = []  # safe and within the limits, but another kind of food
     for row in rows:
         minutes = eta(row["prep_min"], row["lat"], row["lng"], profile["lat"], profile["lng"])
         passes = {
             "query": row["id"] in found,
-            "cuisine": kind <= _words(row["cuisine"]),
+            "cuisine": kind <= words_in(row["cuisine"]),
             "veg_only": not veg_only or row["food_type"] == "veg",
             "max_price_inr": max_price_inr is None or row["price_inr"] <= max_price_inr,
             "min_rating": min_rating is None or (row["restaurant_rating"] or 0) >= min_rating,
@@ -125,6 +129,10 @@ async def search(
         if failed:
             if len(failed) == 1 and problem is None:
                 only_failed[failed[0]] += 1
+            if problem is None and set(failed) <= {"query", "cuisine"}:
+                shared = len((wanted | kind) & words_in(f"{row['name']} {row['cuisine']}"))
+                others.append((shared, {**_dish(row), "eta_min": minutes, "restaurant_name": row["restaurant_name"],
+                                        "cuisine": row["cuisine"]}))  # fmt: skip
             continue
         if problem:
             hidden[problem.code] += 1
@@ -157,7 +165,28 @@ async def search(
         "hidden_by_profile": dict(hidden),
         # When nothing matches: safe dishes that dropping one filter would show.
         "if_one_filter_removed": {} if ranked else dict(only_failed),
+        "nearest": [] if ranked else _nearest(others),
+        "other_cities": other_cities,
     }
+
+
+async def _cities_with(wanted: set[str], person: dict) -> list[str]:
+    """Cities where an open restaurant sells such a dish that this user may eat."""
+    rows = await db.pool().fetch(f"SELECT {_COLUMNS} FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id")
+    return sorted({
+        row["city"] for row in rows
+        if wanted <= words_in(f"{row['name']} {row['cuisine']}") and not order_problem(row, person)
+    })  # fmt: skip
+
+
+def _nearest(others: list[tuple[int, dict]], count: int = 3) -> list[dict]:
+    """The dishes most like the request, one per restaurant. Best rated first when equal."""
+    result: dict[str, dict] = {}
+    for _, dish in sorted(others, key=lambda pair: -pair[0]):
+        result.setdefault(dish["restaurant_name"], dish)
+        if len(result) == count:
+            break
+    return list(result.values())
 
 
 async def get_menu(user_id: UUID, restaurant_id: str) -> dict:

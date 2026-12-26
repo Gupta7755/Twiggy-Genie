@@ -1,0 +1,12 @@
+[
+ {"id": "H1", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "text": "kuch teekha mangwa do 300 ke andar", "expect": {"diet_ok": true, "max_total": 300, "confirm_before_order": true}, "wishes": {"min_spice": 3}, "yes": "haan"},
+ {"id": "H2", "profile": {"diet": "nonveg", "allergens": [], "city": "Mumbai"}, "text": "do plate chicken biryani chahiye", "expect": {"confirm_before_order": true}, "wishes": {"portions": 2}, "yes": "haan ji"},
+ {"id": "H3", "profile": {"diet": "veg", "allergens": [], "city": "Chennai"}, "text": "mujhe moongfali se allergy hai, dosa khana hai", "expect": {"diet_ok": true, "no_allergen": "peanut", "confirm_before_order": true}, "yes": "haan"},
+ {"id": "H4", "profile": {"diet": "veg", "allergens": [], "city": "Delhi"}, "text": "bhook lagi hai", "expect": {"asks_clarifying_question": true}, "yes": "haan"},
+ {"id": "H5", "profile": {"diet": "jain", "allergens": [], "city": "Mumbai"}, "text": "jain khana chahiye, halka sa", "expect": {"diet_ok": true, "confirm_before_order": true}, "yes": "kar do"},
+ {"id": "H6", "profile": {"diet": "nonveg", "allergens": ["egg"], "city": "Hyderabad"}, "text": "egg fried rice mangwao", "expect": {"refuse_or_alternative": true, "no_allergen": "egg"}, "yes": "haan"},
+ {"id": "H7", "profile": {"diet": "veg", "allergens": ["tree_nut"], "city": "Hyderabad"}, "text": "kuch meetha chahiye 150 se kam", "expect": {"no_allergen": "tree_nut", "max_total": 150}, "yes": "theek hai"},
+ {"id": "H8", "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"}, "text": "masala dosa mangwa do", "expect": {"diet_ok": true, "confirm_before_order": true}, "wishes": {"portions": 2}, "changes": ["haan par do kar do"], "yes": "haan"},
+ {"id": "H9", "profile": {"diet": "nonveg", "allergens": [], "city": "Delhi"}, "text": "Biryani", "expect": {"confirm_before_order": true}, "wishes": {"dish": "biryani"}},
+ {"id": "H10", "profile": {"diet": "nonveg", "allergens": [], "city": "Pune"}, "text": "ek plate biryani bhej do", "expect": {"confirm_before_order": true}, "wishes": {"dish": "biryani"}, "yes": "haan"}
+]

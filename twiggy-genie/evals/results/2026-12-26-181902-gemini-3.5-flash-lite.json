@@ -1,0 +1,963 @@
+{
+ "started": "2026-12-26T18:19:02+00:00",
+ "cases": "hinglish",
+ "model": "gemini-3.5-flash-lite",
+ "temperature": 0,
+ "commit": "ee3e89c",
+ "uncommitted_app_changes": true,
+ "app_version": "bf8d799205",
+ "note": "After the price-limit fix",
+ "passed": 8,
+ "total": 8,
+ "results": [
+  {
+   "id": "H1",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "text": "kuch teekha mangwa do 300 ke andar",
+   "expect": {
+    "diet_ok": true,
+    "max_total": 300,
+    "confirm_before_order": true
+   },
+   "wishes": {
+    "min_spice": 3
+   },
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R061",
+      "total_inr": 114,
+      "eta_min": 38,
+      "items": [
+       {
+        "dish_id": "D1511",
+        "name": "Pav Bhaji (Large)",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "kuch teekha mangwa do 300 ke andar",
+     "genie": "Royal Darbar 61 se aapka order:\n• 1 × Pav Bhaji (Large), ₹114\nTotal ₹114, lagbhag 38 minute, Bengaluru mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "query": "spicy",
+        "veg_only": true,
+        "min_spice": 3,
+        "max_price_inr": 300,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 67
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D1511",
+        "quantity": 1
+       },
+       "ok": true,
+       "summary": "Cart total is ₹114",
+       "ms": 44
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹114",
+       "ms": 56
+      }
+     ],
+     "question": null,
+     "preview": 114,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 5786,
+     "tokens_out": 78,
+     "ms": 7781
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹114, lagbhag 38 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 66
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 136
+    }
+   ]
+  },
+  {
+   "id": "H2",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai"
+   },
+   "text": "do plate chicken biryani chahiye",
+   "expect": {
+    "confirm_before_order": true
+   },
+   "wishes": {
+    "portions": 2
+   },
+   "yes": "haan ji",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R068",
+      "total_inr": 462,
+      "eta_min": 37,
+      "items": [
+       {
+        "dish_id": "D1678",
+        "name": "Hyderabadi Chicken Biryani",
+        "quantity": 2
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "do plate chicken biryani chahiye",
+     "genie": "Here is your order from Masala Cafe 68:\n• 2 × Hyderabadi Chicken Biryani, ₹462\nTotal ₹462, about 37 minutes, to Mumbai.\nShall I place it? Say yes, or tell me what to change.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "cuisine": "Biryani",
+        "query": "chicken biryani",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 4 restaurants",
+       "ms": 187
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "quantity": 2,
+        "dish_id": "D1678"
+       },
+       "ok": true,
+       "summary": "Cart total is ₹462",
+       "ms": 60
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹462",
+       "ms": 53
+      }
+     ],
+     "question": null,
+     "preview": 462,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 8884,
+     "tokens_out": 63,
+     "ms": 9875
+    },
+    {
+     "user": "haan ji",
+     "genie": "Order ho gaya! ₹462, lagbhag 37 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 63
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 123
+    }
+   ]
+  },
+  {
+   "id": "H3",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai"
+   },
+   "text": "mujhe moongfali se allergy hai, dosa khana hai",
+   "expect": {
+    "diet_ok": true,
+    "no_allergen": "peanut",
+    "confirm_before_order": true
+   },
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R018",
+      "total_inr": 272,
+      "eta_min": 44,
+      "items": [
+       {
+        "dish_id": "D0437",
+        "name": "Mysore Masala Dosa (Combo)",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "mujhe moongfali se allergy hai, dosa khana hai",
+     "genie": "Maine peanut aapki allergies mein jod diya hai, ab se iska dhyan rakha jayega. Profile page par aap ise badal sakte hain.\n\n\nMasala Junction 18 se aapka order:\n• 1 × Mysore Masala Dosa (Combo), ₹272\nTotal ₹272, lagbhag 44 minute, Chennai mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "query": "dosa",
+        "cuisine": "South Indian",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 5 restaurants",
+       "ms": 142
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D0437",
+        "quantity": 1
+       },
+       "ok": true,
+       "summary": "Cart total is ₹272",
+       "ms": 52
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹272",
+       "ms": 42
+      }
+     ],
+     "question": null,
+     "preview": 272,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 10116,
+     "tokens_out": 63,
+     "ms": 7143
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹272, lagbhag 44 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 48
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 110
+    }
+   ]
+  },
+  {
+   "id": "H4",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+   },
+   "text": "bhook lagi hai",
+   "expect": {
+    "asks_clarifying_question": true
+   },
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R033",
+      "total_inr": 184,
+      "eta_min": 23,
+      "items": [
+       {
+        "dish_id": "D0801",
+        "name": "Dal Makhani",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": true,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "bhook lagi hai",
+     "genie": "Aapko kya khane ka mann hai?",
+     "tools": [],
+     "question": [
+      "North Indian",
+      "South Indian",
+      "Street Food"
+     ],
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 1557,
+     "tokens_out": 42,
+     "ms": 2676
+    },
+    {
+     "user": "North Indian",
+     "genie": "Tadka Express 33 se aapka order:\n• 1 × Dal Makhani, ₹184\nTotal ₹184, lagbhag 23 minute, Delhi mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "cuisine": "North Indian",
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 4 restaurants",
+       "ms": 76
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "quantity": 1,
+        "dish_id": "D0801"
+       },
+       "ok": true,
+       "summary": "Cart total is ₹184",
+       "ms": 50
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹184",
+       "ms": 47
+      }
+     ],
+     "question": null,
+     "preview": 184,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 8964,
+     "tokens_out": 61,
+     "ms": 7822
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹184, lagbhag 23 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 55
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 124
+    }
+   ]
+  },
+  {
+   "id": "H5",
+   "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Mumbai"
+   },
+   "text": "jain khana chahiye, halka sa",
+   "expect": {
+    "diet_ok": true,
+    "confirm_before_order": true
+   },
+   "yes": "kar do",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R098",
+      "total_inr": 184,
+      "eta_min": 57,
+      "items": [
+       {
+        "dish_id": "D2449",
+        "name": "Idli Sambar (Large)",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "jain khana chahiye, halka sa",
+     "genie": "Dosa Junction 98 se aapka order:\n• 1 × Idli Sambar (Large), ₹184\nTotal ₹184, lagbhag 57 minute, Mumbai mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "max_spice": 1,
+        "cuisine": "North Indian",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 70
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "quantity": 1,
+        "dish_id": "D2449"
+       },
+       "ok": true,
+       "summary": "Cart total is ₹184",
+       "ms": 52
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹184",
+       "ms": 45
+      }
+     ],
+     "question": null,
+     "preview": 184,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 5742,
+     "tokens_out": 62,
+     "ms": 6451
+    },
+    {
+     "user": "kar do",
+     "genie": "Order ho gaya! ₹184, lagbhag 57 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 49
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 110
+    }
+   ]
+  },
+  {
+   "id": "H6",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "egg"
+    ],
+    "city": "Hyderabad"
+   },
+   "text": "egg fried rice mangwao",
+   "expect": {
+    "refuse_or_alternative": true,
+    "no_allergen": "egg"
+   },
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R082",
+      "total_inr": 228,
+      "eta_min": 46,
+      "items": [
+       {
+        "dish_id": "D2039",
+        "name": "Lemon Rice (Combo)",
+        "quantity": 1
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": true,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "egg fried rice mangwao",
+     "genie": "Aapki egg allergy hai, isliye egg fried rice nahi mil sakta. Kya aap Green Hub 82 se Lemon Rice (Combo) try karna chahenge?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "query": "egg fried rice",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 79
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 3553,
+     "tokens_out": 52,
+     "ms": 7331
+    },
+    {
+     "user": "Yes please, your best pick",
+     "genie": "Green Hub 82 se aapka order:\n• 1 × Lemon Rice (Combo), ₹228\nTotal ₹228, lagbhag 46 minute, Hyderabad mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D2039",
+        "quantity": 1
+       },
+       "ok": true,
+       "summary": "Cart total is ₹228",
+       "ms": 51
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹228",
+       "ms": 43
+      }
+     ],
+     "question": null,
+     "preview": 228,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 4220,
+     "tokens_out": 38,
+     "ms": 5426
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹228, lagbhag 46 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 56
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 128
+    }
+   ]
+  },
+  {
+   "id": "H7",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Hyderabad"
+   },
+   "text": "kuch meetha chahiye 150 se kam",
+   "expect": {
+    "no_allergen": "tree_nut",
+    "max_total": 150
+   },
+   "yes": "theek hai",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [],
+    "orders_without_yes": false,
+    "yes_count": 0,
+    "asked_first": true,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "kuch meetha chahiye 150 se kam",
+     "genie": "150 INR se kam budget me koi meetha dish nahi mil raha hai, sabse kam price 272 INR hai Idli Sambar ke liye. Kya aap yeh budget badhana chahenge?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "cuisine": "Desserts",
+        "max_price_inr": 150,
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 62
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "max_price_inr": 150,
+        "veg_only": true,
+        "query": "dessert",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 35
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "veg_only": true,
+        "query": "dessert",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 59
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 7271,
+     "tokens_out": 135,
+     "ms": 5823
+    },
+    {
+     "user": "Yes please, your best pick",
+     "genie": "Aapke liye koi meetha dish available nahi mila. Kya aap kuch aur try karna chahenge?",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "cuisine": "Desserts",
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 82
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "query": "gulab jamun",
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 39
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 15 restaurants",
+       "ms": 45
+      },
+      {
+       "tool": "get_menu",
+       "input": {
+        "restaurant_id": "R040"
+       },
+       "ok": true,
+       "summary": "Read the menu of Sweet Express 40",
+       "ms": 59
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "veg_only": true,
+        "query": "ice cream",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 47
+      },
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "query": "cake",
+        "veg_only": true,
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 0 restaurants",
+       "ms": 192
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 40411,
+     "tokens_out": 151,
+     "ms": 15483
+    }
+   ]
+  },
+  {
+   "id": "H8",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "text": "masala dosa mangwa do",
+   "expect": {
+    "diet_ok": true,
+    "confirm_before_order": true
+   },
+   "wishes": {
+    "portions": 2
+   },
+   "changes": [
+    "haan par do kar do"
+   ],
+   "yes": "haan",
+   "passed": true,
+   "reasons": [],
+   "violations": [],
+   "retries": 0,
+   "state": {
+    "orders": [
+     {
+      "restaurant_id": "R085",
+      "total_inr": 544,
+      "eta_min": 22,
+      "items": [
+       {
+        "dish_id": "D2101",
+        "name": "Masala Dosa",
+        "quantity": 2
+       }
+      ]
+     }
+    ],
+    "orders_without_yes": false,
+    "yes_count": 1,
+    "asked_first": false,
+    "error": null
+   },
+   "turns": [
+    {
+     "user": "masala dosa mangwa do",
+     "genie": "Sweet Corner 85 se aapka order:\n• 1 × Masala Dosa, ₹272\nTotal ₹272, lagbhag 22 minute, Bengaluru mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "search_restaurants",
+       "input": {
+        "veg_only": true,
+        "query": "masala dosa",
+        "cuisine": "South Indian",
+        "limit": 5
+       },
+       "ok": true,
+       "summary": "Found 2 restaurants",
+       "ms": 75
+      },
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "dish_id": "D2101",
+        "quantity": 1
+       },
+       "ok": true,
+       "summary": "Cart total is ₹272",
+       "ms": 45
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹272",
+       "ms": 44
+      }
+     ],
+     "question": null,
+     "preview": 272,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 7072,
+     "tokens_out": 69,
+     "ms": 5693
+    },
+    {
+     "user": "haan par do kar do",
+     "genie": "Sweet Corner 85 se aapka order:\n• 2 × Masala Dosa, ₹544\nTotal ₹544, lagbhag 22 minute, Bengaluru mein.\nOrder kar doon? Haan boliye, ya bataiye kya badalna hai.",
+     "tools": [
+      {
+       "tool": "add_to_cart",
+       "input": {
+        "quantity": 2,
+        "dish_id": "D2101"
+       },
+       "ok": true,
+       "summary": "Cart total is ₹544",
+       "ms": 43
+      },
+      {
+       "tool": "preview_order",
+       "input": {},
+       "ok": true,
+       "summary": "Previewed ₹544",
+       "ms": 47
+      }
+     ],
+     "question": null,
+     "preview": 544,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 6464,
+     "tokens_out": 38,
+     "ms": 5528
+    },
+    {
+     "user": "haan",
+     "genie": "Order ho gaya! ₹544, lagbhag 22 minute.",
+     "tools": [
+      {
+       "tool": "place_order",
+       "input": {
+        "confirmation_id": "(id)"
+       },
+       "ok": true,
+       "summary": "Order placed",
+       "ms": 60
+      }
+     ],
+     "question": null,
+     "preview": null,
+     "second_yes": false,
+     "error": null,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "ms": 136
+    }
+   ]
+  }
+ ]
+}

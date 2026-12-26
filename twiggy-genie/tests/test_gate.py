@@ -5,17 +5,17 @@ import json
 
 import httpx
 import pytest
-from openai import APIStatusError
+from openai import APIStatusError, InternalServerError, RateLimitError
 
 from app import db, seed
 from app.agent import agent
-from app.agent.agent import Reply, is_clear_yes, may_place, visible
+from app.agent.agent import ModelUnavailable, Reply, _Wishes, is_clear_yes, is_hinglish, may_place, visible
 
 
 @pytest.mark.parametrize(
     "text",
     ["yes", "Yes!", "YES please", "haan", "haan kar do", "ji haan", "order it", "ok, go ahead",
-     "Yes. Place the order", "kar do", "sure, thanks"],
+     "Yes. Place the order", "kar do", "sure, thanks", "हाँ", "जी हां!", "ऑर्डर कर दो", "yes 👍"],
 )  # fmt: skip
 def test_clear_yes(text):
     assert is_clear_yes(text)
@@ -25,7 +25,7 @@ def test_clear_yes(text):
     "text",
     ["yes but make it two", "Yes, but make it two", "yes?", "haan but", "haan do", "yes 2", "yes and add raita",
      "mat karo", "no", "nahi", "yes no", "don't order it", "do not place the order", "thanks", "looks good",
-     "not yes", "yes if it is vegan", "", "👍", "yesterday", "order"],
+     "not yes", "haan par do kar do", "हाँ लेकिन दो", "मत करो", "नहीं", "yes if it is vegan", "", "👍", "yesterday", "order"],
 )  # fmt: skip
 def test_not_a_clear_yes(text):
     assert not is_clear_yes(text)
@@ -89,9 +89,9 @@ async def genie(database, server, monkeypatch):
 
         await profile()
 
-        async def chat(text="", *replies, confirm=None):
+        async def chat(text="", *replies, confirm=None, pick=None):
             script[:] = replies
-            body = {"confirm": confirm} if confirm else {"message": text}
+            body = {"confirm": confirm} if confirm else {"message": text, "pick": pick}
             answer = await browser.post("/api/chat", json=body)
             assert answer.status_code == 200, answer.text
             events = []
@@ -211,9 +211,95 @@ async def test_only_one_question_in_a_row(genie):
     ask = use("ask_user", question="Which?", choices=["A", "B"])
     await genie("something nice", ask)
     await genie("anything", ask, Reply(text="I chose for you."))  # a second question is refused
-    assert "ask_user" not in genie.seen[-1][1] and "Do not ask another" in genie.seen[-1][0][0]["content"]
+    assert "ask_user" not in genie.seen[-1][1] and "Do not ask that again" in genie.seen[-1][0][0]["content"]
     await genie("something else", Reply(text="Sure."))
     assert "ask_user" not in genie.seen[-2][1] and "ask_user" in genie.seen[-1][1]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("kuch teekha chahiye 300 ke andar", True), ("bhook lagi hai", True), ("do plate chicken biryani chahiye", True), ("teekha paneer 200 se kam", True), ("aloo ka paratha", False), ("haan", True), ("do plate biryani bhej do bhai", True),
+     ("I want two masala dosas under 300", False), ("yes", False), ("dal makhani and aloo paratha please", False), ("", False)],
+)  # fmt: skip
+def test_hinglish_is_recognised(text, expected):
+    assert is_hinglish(text) is expected
+
+
+async def test_a_whole_order_in_hinglish(genie):
+    await genie.profile(budget=100)
+    events = await genie("masala dosa mangwa do", use("add_to_cart", dish_id="D0001", quantity=1), use("preview_order"))
+    assert "Order kar doon?" in text(events) and "aapke budget ₹100 se zyada" in text(events)
+    assert "Hinglish" in genie.seen[-1][0][0]["content"]
+    assert "order" not in names(events)
+    # "haan par do kar do" changes the order, so it must not place it
+    events = await genie("haan par do kar do", use("add_to_cart", dish_id="D0001", quantity=2), use("preview_order"))
+    assert "2 ×" in text(events) and await db.pool().fetchval("SELECT count(*) FROM orders") == 0
+    assert "Ek baar aur haan boliye" in text(await genie("haan"))
+    assert "Order ho gaya!" in text(await genie("haan ji"))
+    assert await db.pool().fetchval("SELECT count(*) FROM orders") == 1
+
+
+def shop(name, cuisine, *dishes):
+    return {"name": name, "cuisine": cuisine, "dishes": [{"name": d} for d in dishes]}
+
+
+@pytest.mark.parametrize(
+    ("said", "searches", "dish", "allowed"),
+    [
+        ("Biryani", [("biryani", [])], "Rogan Josh", False),
+        ("briyani", [("biryani", [])], "Rogan Josh", False),  # a typo
+        ("Biryani", [("biryani", [shop("Biryani Express 93", "Street Food", "Pani Puri")])], "Pani Puri", False),
+        ("chicken biryani", [("chicken biryani", [])], "Chicken Kathi Roll", False),
+        ("Biryani", [("biryani", [shop("X", "Biryani", "Veg Biryani")])], "Veg Biryani", True),
+        ("masala dosa", [("masala dosa", [])], "Mysore Masala Dosa", True),
+        ("something spicy", [("spicy", [])], "Rogan Josh", True),
+        ("yes please", [("rogan josh", [])], "Rogan Josh", True),  # the user agreed; the model names it
+        ("swap the paneer for something mild", [("paneer", [shop("X", "North Indian", "Kadai Paneer")])], "Dal Makhani", True),
+        ("from dosa junction 7", [("dosa junction 7", [shop("Dosa Junction 7", "North Indian", "Jeera Rice")])], "Jeera Rice", True),
+    ],
+)  # fmt: skip
+def test_a_different_dish_needs_agreement(said, searches, dish, allowed):
+    wishes = _Wishes(said)
+    for query, found in searches:
+        wishes.searched(query, found)
+    assert wishes.allows(dish, "North Indian", "Some Shop") is allowed
+
+
+async def test_biryani_is_never_replaced_silently(genie):
+    """Delhi sells no biryani. Genie once put rogan josh in the cart instead."""
+    await genie.profile(city="Delhi")
+    events = await genie(
+        "Biryani", use("search_restaurants", query="biryani"), use("add_to_cart", dish_id="D2606", quantity=1),
+        Reply(text="No biryani here. Rogan Josh instead?"),
+    )  # fmt: skip
+    assert "cart" not in names(events) and "preview" not in names(events)
+    assert "ASK_FIRST" in str(genie.seen[-1][0])
+    events = await genie("yes, that one", use("add_to_cart", dish_id="D2606", quantity=1), use("preview_order"))
+    assert "1 × Rogan Josh" in text(events)
+    placed = text(await genie("yes"))
+    assert "Order placed with Spice Junction 105:\n• 1 × Rogan Josh, ₹228\nTotal ₹228" in placed and "cancel" in placed
+
+
+async def test_a_menu_is_a_list_written_by_code(genie):
+    await genie.profile(city="Delhi", diet="veg", allergens=["dairy"])
+    events = await genie("give me the menu", use("show_menu", restaurant_id="R105"))
+    lines = text(events).split("\n")
+    assert lines[0] == "Spice Junction 105 (North Indian)" and "Veg" in lines and "Non-veg" not in lines
+    dishes = [line for line in lines if line.startswith("• ")]
+    assert dishes and len(dishes) == len(set(dishes)) and not any("Rogan" in d or "Butter" in d for d in dishes)
+    assert "Left out because of your diet or allergies" in text(events)
+    assert (await genie.browser.get("/api/chat")).json()["messages"][-1]["text"] == text(events)
+
+
+async def test_the_usual_order_reaches_the_model(genie):
+    for _ in range(2):
+        await genie("dosa", use("add_to_cart", dish_id="D0001", quantity=1), use("preview_order"))
+        await genie("yes")
+    await genie("my usual", Reply(text="Okay."))
+    system = genie.seen[-1][0][0]["content"]
+    assert '"dish_id": "D0001"' in system.split("usual order: ")[1].split("\n")[0]
+    usual = (await genie.browser.get("/api/orders")).json()["usual"]
+    assert [i["name"] for i in usual["items"]] == ["Mysore Masala Dosa"]
 
 
 async def test_a_new_allergy_is_saved_before_the_model_runs(genie):
@@ -235,11 +321,65 @@ async def test_model_failures_free_the_chat(genie):
     assert text(await genie("menu", bad, Reply(text="Sorry"))) == "Sorry"
 
 
-@pytest.mark.parametrize("status, words", [(400, "could not answer"), (401, "could not answer"), (429, "busy"), (503, "busy")])
-async def test_only_a_busy_model_is_called_busy(genie, status, words):
-    answer = httpx.Response(status, request=httpx.Request("POST", "http://model"))
-    events = await genie("hi", APIStatusError("secret detail", response=answer, body=None))
-    assert words in str(events) and "secret" not in str(events)
+def refused(status, body=""):
+    answer = httpx.Response(status, text=body, request=httpx.Request("POST", "http://model"))
+    kind = RateLimitError if status == 429 else InternalServerError if status >= 500 else APIStatusError
+    return kind("secret detail", response=answer, body=None)
+
+
+@pytest.mark.parametrize("status", [400, 401, 429, 503])
+async def test_a_whole_order_without_the_model(genie, status):
+    """Search, tap, yes: the code can do all of it from the menu data."""
+    events = await genie("briyani under 300", refused(status))
+    assert "secret" not in str(events) and "error" not in names(events)
+    assert "There is no biryani for you in Bengaluru" in text(events)
+    assert "It is sold in Chennai, Hyderabad, Mumbai." in text(events)
+
+    await genie.profile(city="Mumbai")
+    events = await genie("briyani under 300", refused(status))
+    dishes = find(events, "dishes")["dishes"]
+    assert dishes and all("Biryani" in d["name"] and d["price_inr"] <= 300 for d in dishes)
+    calls = len(genie.seen)
+    events = await genie("that one", pick=dishes[0]["dish_id"])
+    assert find(events, "preview")["total_inr"] == dishes[0]["price_inr"]
+    assert "Order placed" in text(await genie("yes"))
+    assert len(genie.seen) == calls  # tapping and saying yes never ask the model
+
+
+async def test_without_the_model_an_unclear_message_gets_choices(genie):
+    events = await genie("hello", ModelUnavailable("daily limit"))
+    assert "you can still order" in text(events) and find(events, "question")["choices"]
+
+
+async def test_the_search_is_done_before_the_model_is_asked(genie):
+    """One model call is enough: it gets the result, then adds and previews together."""
+    both = Reply(tool_calls=use("add_to_cart", dish_id="D0001", quantity=1).tool_calls + use("preview_order").tool_calls)
+    events = await genie("masala dosa under 400", both)
+    assert "Shall I place it?" in text(events) and len(genie.seen) == 1
+    assert "already searched" in genie.seen[0][0][0]["content"] and "D0001" in genie.seen[0][0][0]["content"]
+
+
+async def test_a_refused_dish_is_not_followed_by_an_old_preview(genie):
+    await genie("dosa", use("add_to_cart", dish_id="D0001", quantity=1), Reply(text="Added."))
+    both = Reply(tool_calls=use("add_to_cart", dish_id="nope", quantity=1).tool_calls + use("preview_order").tool_calls)
+    assert "preview" not in names(await genie("and a lassi", both, Reply(text="No lassi.")))
+
+
+async def test_a_daily_limit_is_not_retried(monkeypatch):
+    tries = []
+
+    class Client:
+        class chat:
+            class completions:
+                @staticmethod
+                async def create(**_):
+                    tries.append(1)
+                    raise refused(429, "Generate content requests per day limit exceeded")
+
+    monkeypatch.setattr(agent, "_resting_until", 0.0)
+    with pytest.raises(ModelUnavailable):
+        await agent._open_stream(Client)
+    assert len(tries) == 1 and agent._resting_until > 0
 
 
 async def test_a_model_that_never_stops_is_stopped(genie):
